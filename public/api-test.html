@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Woodzon API Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 32px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 16px;
+        }
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .status-card {
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+        .status-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+        .status-card h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        .status-indicator.loading {
+            background: #ffa500;
+            animation: pulse 1.5s infinite;
+        }
+        .status-indicator.success {
+            background: #4caf50;
+        }
+        .status-indicator.error {
+            background: #f44336;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .endpoint-url {
+            font-family: 'Courier New', monospace;
+            background: #f5f5f5;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #666;
+            margin: 10px 0;
+            word-break: break-all;
+        }
+        .response-data {
+            background: #f9f9f9;
+            border-left: 4px solid #667eea;
+            padding: 12px;
+            margin-top: 10px;
+            font-size: 13px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .error-message {
+            color: #f44336;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+        .success-message {
+            color: #4caf50;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+        .test-button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 20px;
+            transition: background 0.3s ease;
+        }
+        .test-button:hover {
+            background: #5568d3;
+        }
+        .summary {
+            background: #f0f4ff;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        .summary h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 24px;
+        }
+        .summary-stats {
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+        }
+        .stat-value.success { color: #4caf50; }
+        .stat-value.error { color: #f44336; }
+        .stat-value.total { color: #667eea; }
+        .stat-label {
+            color: #666;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Woodzon API Health Check</h1>
+        <p class="subtitle">Testing backend API connectivity and functionality</p>
+        
+        <div class="summary">
+            <h2>Test Summary</h2>
+            <div class="summary-stats">
+                <div class="stat">
+                    <div>
+                        <div class="stat-value total" id="totalTests">0</div>
+                        <div class="stat-label">Total Tests</div>
+                    </div>
+                </div>
+                <div class="stat">
+                    <div>
+                        <div class="stat-value success" id="passedTests">0</div>
+                        <div class="stat-label">Passed</div>
+                    </div>
+                </div>
+                <div class="stat">
+                    <div>
+                        <div class="stat-value error" id="failedTests">0</div>
+                        <div class="stat-label">Failed</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="status-grid" id="testResults"></div>
+
+        <button class="test-button" onclick="runAllTests()">🔄 Run All Tests</button>
+    </div>
+
+    <script>
+        const API_BASE = window.location.hostname === 'localhost'
+            ? 'http://localhost:8080/api/v1'
+            : 'https://api.yourdomain.com/api/v1';
+
+        const tests = [
+            {
+                name: 'Catalog Service - Products',
+                endpoint: `${API_BASE}/catalog/products`,
+                method: 'GET',
+                params: { limit: 5 }
+            },
+            {
+                name: 'Catalog Service - Categories',
+                endpoint: `${API_BASE}/catalog/categories/tree`,
+                method: 'GET'
+            },
+            {
+                name: 'Catalog Service - Stores',
+                endpoint: `${API_BASE}/catalog/stores/default`,
+                method: 'GET'
+            },
+            {
+                name: 'Catalog Service - Top Sellers',
+                endpoint: `${API_BASE}/catalog/sellers/top`,
+                method: 'GET',
+                params: { limit: 6 }
+            },
+            {
+                name: 'Catalog Service - New Arrivals',
+                endpoint: `${API_BASE}/catalog/products/new`,
+                method: 'GET',
+                params: { limit: 8 }
+            },
+            {
+                name: 'Cart Service - Get Cart',
+                endpoint: `${API_BASE}/cart`,
+                method: 'GET',
+                requiresAuth: true
+            },
+            {
+                name: 'Orders Service - Get Orders',
+                endpoint: `${API_BASE}/orders`,
+                method: 'GET',
+                requiresAuth: true
+            },
+            {
+                name: 'Reviews Service - Product Reviews',
+                endpoint: `${API_BASE}/reviews/product/1001`,
+                method: 'GET'
+            }
+        ];
+
+        let totalTests = 0;
+        let passedTests = 0;
+        let failedTests = 0;
+
+        async function runTest(test) {
+            const resultDiv = document.getElementById(`test-${test.name.replace(/\s+/g, '-')}`);
+            const statusIndicator = resultDiv.querySelector('.status-indicator');
+            const responseDiv = resultDiv.querySelector('.response-data');
+
+            statusIndicator.className = 'status-indicator loading';
+            responseDiv.innerHTML = 'Testing...';
+
+            try {
+                let url = test.endpoint;
+                if (test.params) {
+                    const params = new URLSearchParams(test.params);
+                    url += `?${params.toString()}`;
+                }
+
+                const options = {
+                    method: test.method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                };
+
+                if (test.requiresAuth) {
+                    const token = localStorage.getItem('token');
+                    if (token) {
+                        options.headers['Authorization'] = `Bearer ${token}`;
+                    }
+                }
+
+                const response = await fetch(url, options);
+                const data = await response.json();
+
+                if (response.ok) {
+                    statusIndicator.className = 'status-indicator success';
+                    responseDiv.innerHTML = `
+                        <div class="success-message">✓ Success (${response.status})</div>
+                        <pre>${JSON.stringify(data, null, 2).substring(0, 500)}...</pre>
+                    `;
+                    passedTests++;
+                } else {
+                    throw new Error(`HTTP ${response.status}: ${data.message || 'Unknown error'}`);
+                }
+            } catch (error) {
+                statusIndicator.className = 'status-indicator error';
+                responseDiv.innerHTML = `
+                    <div class="error-message">✗ ${error.message}</div>
+                    <div style="margin-top: 8px; font-size: 12px; color: #999;">
+                        ${test.requiresAuth ? 'Note: This endpoint requires authentication' : 'Backend may not be running'}
+                    </div>
+                `;
+                failedTests++;
+            }
+
+            updateSummary();
+        }
+
+        function updateSummary() {
+            document.getElementById('totalTests').textContent = totalTests;
+            document.getElementById('passedTests').textContent = passedTests;
+            document.getElementById('failedTests').textContent = failedTests;
+        }
+
+        function createTestCard(test) {
+            const card = document.createElement('div');
+            card.className = 'status-card';
+            card.id = `test-${test.name.replace(/\s+/g, '-')}`;
+
+            let url = test.endpoint;
+            if (test.params) {
+                const params = new URLSearchParams(test.params);
+                url += `?${params.toString()}`;
+            }
+
+            card.innerHTML = `
+                <h3>
+                    <span class="status-indicator loading"></span>
+                    ${test.name}
+                </h3>
+                <div class="endpoint-url">${test.method} ${url}</div>
+                <div class="response-data">Waiting to test...</div>
+            `;
+
+            return card;
+        }
+
+        async function runAllTests() {
+            const resultsContainer = document.getElementById('testResults');
+            resultsContainer.innerHTML = '';
+
+            totalTests = tests.length;
+            passedTests = 0;
+            failedTests = 0;
+            updateSummary();
+
+            tests.forEach(test => {
+                const card = createTestCard(test);
+                resultsContainer.appendChild(card);
+            });
+
+            for (const test of tests) {
+                await runTest(test);
+                await new Promise(resolve => setTimeout(resolve, 500));
+            }
+        }
+
+        // Run tests on page load
+        window.addEventListener('load', () => {
+            setTimeout(runAllTests, 500);
+        });
+    </script>
+</body>
+</html>
+

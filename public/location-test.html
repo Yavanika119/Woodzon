@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Location Detection Test - Woodzon</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: white;
+      border-radius: 16px;
+      padding: 30px;
+      max-width: 600px;
+      width: 100%;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    h1 {
+      text-align: center;
+      color: #333;
+      margin-bottom: 10px;
+      font-size: 24px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #666;
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+
+    .test-btn {
+      width: 100%;
+      padding: 15px;
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.3s;
+      margin-bottom: 20px;
+    }
+
+    .test-btn:hover {
+      background: #5568d3;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .result-box {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 20px;
+      margin-top: 20px;
+      display: none;
+    }
+
+    .result-box.show {
+      display: block;
+    }
+
+    .result-box.success {
+      background: #d4edda;
+      border: 2px solid #28a745;
+    }
+
+    .result-box.error {
+      background: #f8d7da;
+      border: 2px solid #dc3545;
+    }
+
+    .result-box h3 {
+      margin-bottom: 15px;
+      font-size: 18px;
+    }
+
+    .result-box pre {
+      background: #fff;
+      padding: 15px;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .info-box {
+      background: #fff3cd;
+      border: 1px solid #ffc107;
+      border-radius: 8px;
+      padding: 15px;
+      margin-top: 20px;
+    }
+
+    .info-box h4 {
+      margin-bottom: 10px;
+      color: #856404;
+    }
+
+    .info-box ul {
+      margin-left: 20px;
+      color: #856404;
+    }
+
+    .info-box li {
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+
+    .info-box code {
+      background: #fff;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-family: 'Courier New', monospace;
+    }
+
+    .status {
+      text-align: center;
+      padding: 10px;
+      border-radius: 6px;
+      margin-bottom: 15px;
+      font-weight: 600;
+    }
+
+    .status.checking {
+      background: #cfe2ff;
+      color: #084298;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🗺️ Location Detection Test</h1>
+    <p class="subtitle">Test if your browser can detect your location</p>
+
+    <button class="test-btn" onclick="testLocation()">
+      🔍 Test Location Detection
+    </button>
+
+    <div id="status"></div>
+    <div id="result" class="result-box"></div>
+
+    <div class="info-box">
+      <h4>💡 Troubleshooting Tips:</h4>
+      <ul>
+        <li>Make sure you're accessing via <code>http://localhost</code> (not IP address like 192.168.x.x)</li>
+        <li>Click the 🔒 icon in address bar → Site Settings → Location → Allow</li>
+        <li>Press <code>Ctrl + F5</code> to refresh permissions</li>
+        <li>Enable WiFi for better location accuracy on desktop</li>
+        <li>Location detection doesn't work on HTTP (except localhost)</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    function testLocation() {
+      const statusDiv = document.getElementById('status');
+      const resultDiv = document.getElementById('result');
+
+      // Show checking status
+      statusDiv.innerHTML = '<div class="status checking">🔄 Checking location permissions...</div>';
+      resultDiv.classList.remove('show', 'success', 'error');
+      resultDiv.innerHTML = '';
+
+      // Check if geolocation is supported
+      if (!navigator.geolocation) {
+        showError('BROWSER_NOT_SUPPORTED', 'Your browser does not support geolocation API');
+        return;
+      }
+
+      console.log('🔍 Testing location detection...');
+
+      // Test location detection
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          // SUCCESS
+          const { latitude, longitude, accuracy } = position.coords;
+          
+          console.log('✅ Location detected successfully!');
+          console.log('Position:', position);
+
+          statusDiv.innerHTML = '';
+          resultDiv.classList.add('show', 'success');
+          resultDiv.innerHTML = `
+            <h3>✅ Success! Location Detected</h3>
+            <pre><strong>Latitude:</strong> ${latitude}
+<strong>Longitude:</strong> ${longitude}
+<strong>Accuracy:</strong> ${accuracy} meters
+
+<strong>Full Response:</strong>
+${JSON.stringify(position.coords, null, 2)}</pre>
+            <p style="margin-top: 15px; color: #155724;">
+              <strong>✅ Your browser location is working perfectly!</strong><br>
+              You can now use the Woodzon location selector.
+            </p>
+          `;
+        },
+        (error) => {
+          // ERROR
+          console.error('❌ Location detection failed:', error);
+
+          let errorType = '';
+          let errorMessage = '';
+          let solution = '';
+
+          switch(error.code) {
+            case error.PERMISSION_DENIED:
+              errorType = 'PERMISSION_DENIED';
+              errorMessage = 'User denied location access';
+              solution = `
+                <strong>How to fix:</strong>
+                <ol style="margin-left: 20px; margin-top: 10px;">
+                  <li>Click the 🔒 icon in your browser's address bar</li>
+                  <li>Click "Site Settings"</li>
+                  <li>Find "Location" and change to "Allow"</li>
+                  <li>Refresh this page (Ctrl + F5)</li>
+                </ol>
+              `;
+              break;
+
+            case error.POSITION_UNAVAILABLE:
+              errorType = 'POSITION_UNAVAILABLE';
+              errorMessage = 'Location information is unavailable';
+              solution = `
+                <strong>Possible causes:</strong>
+                <ul style="margin-left: 20px; margin-top: 10px;">
+                  <li>GPS/WiFi location services are disabled</li>
+                  <li>No internet connection</li>
+                  <li>Desktop without WiFi enabled</li>
+                </ul>
+                <strong>Try:</strong>
+                <ul style="margin-left: 20px; margin-top: 10px;">
+                  <li>Enable WiFi on your device</li>
+                  <li>Check internet connection</li>
+                  <li>Use manual map selection instead</li>
+                </ul>
+              `;
+              break;
+
+            case error.TIMEOUT:
+              errorType = 'TIMEOUT';
+              errorMessage = 'Location request timed out';
+              solution = `
+                <strong>Try:</strong>
+                <ul style="margin-left: 20px; margin-top: 10px;">
+                  <li>Click the test button again</li>
+                  <li>Check your internet connection</li>
+                  <li>Enable WiFi for faster location detection</li>
+                </ul>
+              `;
+              break;
+
+            default:
+              errorType = 'UNKNOWN_ERROR';
+              errorMessage = error.message || 'Unknown error occurred';
+              solution = '<p>Please try using manual map selection.</p>';
+          }
+
+          showError(errorType, errorMessage, solution);
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 0
+        }
+      );
+    }
+
+    function showError(type, message, solution = '') {
+      const statusDiv = document.getElementById('status');
+      const resultDiv = document.getElementById('result');
+
+      statusDiv.innerHTML = '';
+      resultDiv.classList.add('show', 'error');
+      resultDiv.innerHTML = `
+        <h3>❌ Error: ${type}</h3>
+        <pre>${message}</pre>
+        ${solution}
+      `;
+    }
+
+    // Auto-run test on page load
+    window.addEventListener('load', () => {
+      console.log('Page loaded. Click the button to test location detection.');
+    });
+  </script>
+</body>
+</html>
+
